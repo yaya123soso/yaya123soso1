@@ -22,7 +22,16 @@ Le script :
 - active le Wake-on-LAN sur la carte Ethernet (pilote + système, persistant)
 - Windows : coupe le démarrage rapide (sinon le WOL ne marche pas depuis PC éteint)
 - Linux : force X11 sur GDM (RustDesk gère mal Wayland)
+- Windows : sur secteur, plus de veille même écran fermé (le PC reste joignable par RustDesk)
+- ne change pas le mot de passe RustDesk si tu le relances
 - **affiche à la fin tout ce qu'il faut rentrer sur l'iPhone** → note-le
+
+### PC portable en Wi-Fi
+
+Pas de réveil à distance possible (le Wake-on-LAN ne marche pas en Wi-Fi) : WOL / Wake Me Up ne servent à rien.
+Seul RustDesk compte. `windows/rester-allume.bat` (double-clic) fait juste le réglage veille si tu ne veux pas relancer l'install.
+
+Quand tu pars : portable **allumé, branché au chargeur, sur le Wi-Fi, écran entrouvert** (écran fermé, certains portables envoient une image noire).
 
 ## 2. BIOS (une fois, à la main)
 

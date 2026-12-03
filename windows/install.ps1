@@ -78,6 +78,20 @@ function Install-RustDesk {
     for ($i = 0; $i -lt 30 -and -not (Find-RustDesk); $i++) { Start-Sleep 1 }
 }
 
+# Un mot de passe permanent existe deja ? (pour ne pas le changer a chaque relance)
+function Test-RustDeskPassword {
+    $files = @(
+        "$env:WINDIR\ServiceProfiles\LocalService\AppData\Roaming\RustDesk\config\RustDesk.toml",
+        "$env:APPDATA\RustDesk\config\RustDesk.toml"
+    )
+    foreach ($f in $files) {
+        if ((Test-Path $f) -and (Select-String -Path $f -Pattern "^\s*password\s*=\s*['""].+['""]" -Quiet -ErrorAction SilentlyContinue)) {
+            return $true
+        }
+    }
+    return $false
+}
+
 function Get-Broadcast([string]$ip, [int]$prefix) {
     $b = ([Net.IPAddress]::Parse($ip)).GetAddressBytes()
     for ($i = 0; $i -lt 4; $i++) {
@@ -89,7 +103,7 @@ function Get-Broadcast([string]$ip, [int]$prefix) {
 
 # --- Programme principal -------------------------------------------------------
 try {
-    if (-not $Password) { $Password = New-RandomPassword }
+    $isLaptop = [bool](Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue)
 
     # 1. RustDesk ---------------------------------------------------------------
     Write-Step 'RustDesk'
@@ -117,8 +131,14 @@ try {
         Write-Warn 'Service absent : ouvre RustDesk > Parametres > Securite > Installer le service'
     }
 
-    & $exe --password $Password | Out-Null
-    Write-Ok 'Mot de passe permanent defini'
+    if ($Password -or -not (Test-RustDeskPassword)) {
+        if (-not $Password) { $Password = New-RandomPassword }
+        & $exe --password $Password | Out-Null
+        Write-Ok 'Mot de passe permanent defini'
+    } else {
+        $Password = '(inchange : garde celui que tu as deja)'
+        Write-Ok 'Mot de passe deja defini, inchange (option -Password pour le changer)'
+    }
 
     $rdId = ''
     for ($i = 0; $i -lt 20 -and -not $rdId; $i++) {
@@ -134,7 +154,7 @@ try {
     if ($ethUp.Count -gt 0) { $eth = $ethUp }
 
     if ($eth.Count -eq 0) {
-        Write-Warn 'Aucune carte Ethernet trouvee : le Wake-on-LAN ne marche pas en Wi-Fi.'
+        Write-Warn 'Aucune carte Ethernet : pas de reveil a distance (le Wake-on-LAN ne marche pas en Wi-Fi).'
     } elseif ($ethUp.Count -eq 0) {
         Write-Warn 'Aucun cable Ethernet branche : branche le PC en Ethernet, puis relance ce script.'
     }
@@ -170,7 +190,15 @@ try {
     Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -Name HiberbootEnabled -Value 0 -Type DWord
     Write-Ok 'Demarrage rapide de Windows desactive (sinon le WOL ne marche pas depuis PC eteint)'
 
-    # 3. Infos a reporter sur l'iPhone ------------------------------------------
+    # 3. Rester joignable -------------------------------------------------------
+    Write-Step 'Rester joignable par RustDesk'
+    & powercfg /change standby-timeout-ac 0 | Out-Null
+    & powercfg /change hibernate-timeout-ac 0 | Out-Null
+    & powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 0 | Out-Null
+    & powercfg /setactive SCHEME_CURRENT | Out-Null
+    Write-Ok 'Branche au secteur : jamais de veille, meme ecran ferme (sur batterie : inchange)'
+
+    # 4. Infos a reporter sur l'iPhone ------------------------------------------
     $mac = '?'; $ip = '?'; $bcast = '?'
     $main = $eth | Select-Object -First 1
     if ($main) {
@@ -187,21 +215,34 @@ try {
     Write-Host "`n$line" -ForegroundColor Green
     Write-Host '  A RENTRER SUR L''IPHONE' -ForegroundColor Green
     Write-Host $line -ForegroundColor Green
-    Write-Host "  App WOL / Wake Me Up"
-    Write-Host "    Nom           : $env:COMPUTERNAME"
-    Write-Host "    Adresse MAC   : $mac"
-    Write-Host "    Broadcast     : $bcast"
-    Write-Host "    Port          : 9"
-    Write-Host "    (IP du PC     : $ip)"
     Write-Host "  App RustDesk"
     Write-Host "    ID            : $rdId"
     Write-Host "    Mot de passe  : $Password"
+    if ($mac -ne '?') {
+        Write-Host "  App WOL / Wake Me Up"
+        Write-Host "    Nom           : $env:COMPUTERNAME"
+        Write-Host "    Adresse MAC   : $mac"
+        Write-Host "    Broadcast     : $bcast"
+        Write-Host "    Port          : 9"
+        Write-Host "    (IP du PC     : $ip)"
+    } else {
+        Write-Host "  App WOL / Wake Me Up : inutile ici (pas d'Ethernet)"
+    }
     Write-Host $line -ForegroundColor Green
     Write-Host '  RESTE A FAIRE A LA MAIN' -ForegroundColor Yellow
-    Write-Host '   1. BIOS (Suppr/F2 au demarrage) : active "Wake on LAN" /'
-    Write-Host '      "Power On By PCI-E" / "Resume by PME", desactive "ErP"/"EuP".'
-    Write-Host '   2. Garde le PC branche en Ethernet.'
-    Write-Host '   3. Redemarre le PC.'
+    if ($mac -ne '?') {
+        Write-Host '   1. BIOS (Suppr/F2 au demarrage) : active "Wake on LAN" /'
+        Write-Host '      "Power On By PCI-E" / "Resume by PME", desactive "ErP"/"EuP".'
+        Write-Host '   2. Garde le PC branche en Ethernet.'
+        Write-Host '   3. Redemarre le PC.'
+    } elseif ($isLaptop) {
+        Write-Host '   Quand tu pars : laisse le portable ALLUME, BRANCHE au chargeur,'
+        Write-Host '   sur le Wi-Fi, ecran entrouvert. Ne l''eteins pas.'
+    } else {
+        Write-Host '   Pour l''allumer a distance : branche un cable Ethernet et relance,'
+        Write-Host '   ou prise connectee + BIOS "Restore on AC Power Loss" = Power On.'
+        Write-Host '   Sinon, laisse le PC allume.'
+    }
     Write-Host $line -ForegroundColor Green
     Exit-Script 0
 } catch {
