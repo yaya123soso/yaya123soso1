@@ -58,6 +58,12 @@ Test : éteins le PC, iPhone sur le Wi-Fi de la maison → WOL → attends ~30 s
 Double-clic sur `windows/accelerer.bat` : vide les fichiers temporaires, remet le démarrage rapide si le PC n'est pas réveillé à distance, et affiche un bilan (RAM, disque, applis au démarrage, ce qui rame) avec quoi faire.
 Rien n'est désinstallé.
 
+## Sauvegarde avant de changer de disque
+
+Branche une clé USB (nommée « clé » de préférence), puis double-clic sur `windows/sauvegarde.bat`.
+Copie Bureau, Documents, Images, Musique, Vidéos, Téléchargements et les favoris des navigateurs dans `Sauvegarde-<PC>-<date>` sur la clé.
+Pas les jeux. Ne supprime rien. Si la clé est trop petite, les derniers dossiers de la liste sont sautés et le bilan le dit.
+
 ## 4. Depuis l'extérieur (4G)
 
 RustDesk marche de partout, rien à configurer.
