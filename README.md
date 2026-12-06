@@ -64,6 +64,17 @@ Branche une clé USB (nommée « clé » de préférence), puis double-clic sur 
 Copie Bureau, Documents, Images, Musique, Vidéos, Téléchargements et les favoris des navigateurs dans `Sauvegarde-<PC>-<date>` sur la clé.
 Pas les jeux. Ne supprime rien. Si la clé est trop petite, les derniers dossiers de la liste sont sautés et le bilan le dit.
 
+## Passer au SSD (Windows, applis et jeux restent tels quels)
+
+On copie tout le disque Windows sur le SSD, sans réinstaller.
+
+1. Sauvegarde de sécurité : `windows/sauvegarde.bat`. Garde cette clé à part : ne la réutilise pas à l'étape 3, elle serait effacée.
+2. Montage : PC éteint et débranché, SSD M.2 NVMe dans un emplacement M.2 de la carte mère. S'il n'apparaît pas dans Windows, essaie l'autre emplacement. Si un disque dur disparaît, change son câble SATA de prise.
+3. Copie : Rescuezilla (gratuit) sur une **autre** clé USB → Clone → source = disque Windows actuel, destination = SSD. Repère-les par leur nom : les tailles se ressemblent, et la destination est effacée.
+4. BIOS (`Suppr` au démarrage) : mettre le SSD (Windows Boot Manager) en premier.
+5. Vérifier : `windows/accelerer.bat` doit afficher « Disque C: SSD ».
+6. Ne touche pas à l'ancien disque pendant quelques jours, le temps de vérifier que tout va bien.
+
 ## 4. Depuis l'extérieur (4G)
 
 RustDesk marche de partout, rien à configurer.
