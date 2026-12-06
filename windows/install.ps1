@@ -186,9 +186,12 @@ try {
         try { $null = & powercfg /deviceenablewake "$($a.InterfaceDescription)" } catch { }
     }
 
-    # Le demarrage rapide empeche souvent le reveil depuis un PC eteint
-    Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -Name HiberbootEnabled -Value 0 -Type DWord
-    Write-Ok 'Demarrage rapide de Windows desactive (sinon le WOL ne marche pas depuis PC eteint)'
+    # Le demarrage rapide empeche souvent le reveil depuis un PC eteint.
+    # Sans Ethernet il n'y a pas de reveil possible : on le garde, il accelere le demarrage.
+    if ($eth.Count -gt 0) {
+        Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -Name HiberbootEnabled -Value 0 -Type DWord
+        Write-Ok 'Demarrage rapide de Windows desactive (sinon le WOL ne marche pas depuis PC eteint)'
+    }
 
     # 3. Rester joignable -------------------------------------------------------
     Write-Step 'Rester joignable par RustDesk'

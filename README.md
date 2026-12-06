@@ -53,6 +53,11 @@ Le PC doit être en **Ethernet** : pas de WOL en Wi-Fi.
 
 Test : éteins le PC, iPhone sur le Wi-Fi de la maison → WOL → attends ~30 s → RustDesk.
 
+## PC lent
+
+Double-clic sur `windows/accelerer.bat` : vide les fichiers temporaires, remet le démarrage rapide si le PC n'est pas réveillé à distance, et affiche un bilan (RAM, disque, applis au démarrage, ce qui rame) avec quoi faire.
+Rien n'est désinstallé.
+
 ## 4. Depuis l'extérieur (4G)
 
 RustDesk marche de partout, rien à configurer.
