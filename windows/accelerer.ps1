@@ -58,8 +58,10 @@ Write-Step 'Demarrage rapide de Windows'
 $powerKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power'
 $hasEth = @(Get-NetAdapter -Physical | Where-Object { $_.MediaType -eq '802.3' }).Count -gt 0
 $hiberboot = (Get-ItemProperty -Path $powerKey -Name HiberbootEnabled).HiberbootEnabled
-if ($hasEth) {
+if ($hasEth -and $hiberboot -eq 0) {
     Write-Ok 'Laisse coupe : il le faut pour allumer ce PC a distance (Wake-on-LAN)'
+} elseif ($hasEth) {
+    Write-Ok 'Actif, laisse tel quel'
 } elseif ($hiberboot -eq 1) {
     Write-Ok 'Deja actif'
 } else {
@@ -96,7 +98,7 @@ if ($part) {
     if ($pd) { $diskType = [string]$pd.MediaType; $diskHealth = [string]$pd.HealthStatus }
 }
 if ($diskType -eq 'HDD') {
-    $tips.Add('Disque dur mecanique (HDD) : cause n.1 de lenteur. Un SSD (30-50 euros) change tout')
+    $tips.Add('Disque dur mecanique (HDD) : cause n.1 de lenteur. Le remplacer par un SSD change tout')
 }
 if ($freePct -ge 0 -and $freePct -lt 15) {
     $tips.Add("Disque presque plein ($freePct % libre) : Parametres > Systeme > Stockage")
